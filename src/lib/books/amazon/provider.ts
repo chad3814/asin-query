@@ -7,24 +7,19 @@ import {
   buildAmazonProductUrl,
   parseAmazonEdition,
 } from "./parse";
+import { fetchAmazonPage, type PageFetcher, type PageResponse } from "./http2";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const RETRY_DELAY_MS = 300;
 const RETRYABLE_STATUSES = new Set([429, 500, 502, 503, 504]);
 
 const REQUEST_HEADERS = {
-  accept: "text/html,application/xhtml+xml,application/xml;q=0.9,image/avif,image/webp,*/*;q=0.8",
-  "accept-language": "en-US,en;q=0.9",
-  "cache-control": "no-cache",
-  pragma: "no-cache",
   "user-agent":
     "Mozilla/5.0 (Macintosh; Intel Mac OS X 10_15_7) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/131.0.0.0 Safari/537.36",
 };
 
-type FetchLike = (input: string, init?: RequestInit) => Promise<Response>;
-
 export interface AmazonBookProviderOptions {
-  fetchImpl?: FetchLike;
+  fetchPage?: PageFetcher;
   baseUrl?: string;
   requestTimeoutMs?: number;
   retryDelayMs?: number;
@@ -36,7 +31,10 @@ function isBlockedPage(html: string): boolean {
   return (
     /id="captcha-container"/i.test(html) ||
     /enter the characters you see below/i.test(html) ||
-    /<title>\s*robot check\s*<\/title>/i.test(html)
+    /<title>\s*robot check\s*<\/title>/i.test(html) ||
+    /validateCaptcha/i.test(html) ||
+    /automated access to Amazon data/i.test(html) ||
+    /click the button below to continue shopping/i.test(html)
   );
 }
 
@@ -56,13 +54,13 @@ function delay(milliseconds: number): Promise<void> {
 
 export class AmazonBookProvider implements BookProvider {
   readonly id = "amazon";
-  private readonly fetchImpl: FetchLike;
+  private readonly fetchPage: PageFetcher;
   private readonly baseUrl: string;
   private readonly requestTimeoutMs: number;
   private readonly retryDelayMs: number;
 
   constructor(options: AmazonBookProviderOptions = {}) {
-    this.fetchImpl = options.fetchImpl ?? ((input, init) => fetch(input, init));
+    this.fetchPage = options.fetchPage ?? fetchAmazonPage;
     this.baseUrl = options.baseUrl ?? AMAZON_BASE_URL;
     this.requestTimeoutMs = options.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
     this.retryDelayMs = options.retryDelayMs ?? RETRY_DELAY_MS;
@@ -83,32 +81,27 @@ export class AmazonBookProvider implements BookProvider {
 
   private async fetchOnce(asin: string): Promise<ScrapedEdition | null> {
     const url = `${buildAmazonProductUrl(asin, this.baseUrl)}?language=en_US`;
-    let response: Response;
+    let page: PageResponse;
 
     try {
-      response = await this.fetchImpl(url, {
-        headers: REQUEST_HEADERS,
-        cache: "no-store",
-        redirect: "follow",
-        signal: AbortSignal.timeout(this.requestTimeoutMs),
-      });
+      page = await this.fetchPage(url, REQUEST_HEADERS, this.requestTimeoutMs);
     } catch (error) {
       throw new RetryableSourceError("Could not reach Amazon.", { cause: error });
     }
 
-    if (response.status === 404) {
+    if (page.status === 404) {
       return null;
     }
 
-    if (RETRYABLE_STATUSES.has(response.status)) {
-      throw new RetryableSourceError(`Amazon responded with HTTP ${response.status}.`);
+    if (RETRYABLE_STATUSES.has(page.status)) {
+      throw new RetryableSourceError(`Amazon responded with HTTP ${page.status}.`);
     }
 
-    if (!response.ok) {
-      throw new BookSourceError(`Amazon responded with HTTP ${response.status}.`);
+    if (page.status < 200 || page.status >= 300) {
+      throw new BookSourceError(`Amazon responded with HTTP ${page.status}.`);
     }
 
-    const html = await response.text();
+    const html = page.body;
 
     if (isBlockedPage(html)) {
       throw new RetryableSourceError("Amazon blocked the request with a bot check.");

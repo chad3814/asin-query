@@ -1,7 +1,7 @@
 import "server-only";
 import { and, count, desc, eq, isNull } from "drizzle-orm";
 import { getDb } from "@/lib/db";
-import { apiKeys, type ApiKeyRow } from "@/lib/db/schema";
+import { apiKeys } from "@/lib/db/schema";
 import {
   API_KEY_MONTHLY_LIMIT,
   API_KEY_NAME_MAX_LENGTH,
@@ -44,10 +44,6 @@ const summaryColumns = {
   createdAt: apiKeys.createdAt,
 };
 
-function toSummary(row: ApiKeySummary): ApiKeySummary {
-  return row;
-}
-
 export async function listApiKeysForUser(userId: string): Promise<ApiKeySummary[]> {
   const rows = await getDb()
     .select(summaryColumns)
@@ -55,7 +51,7 @@ export async function listApiKeysForUser(userId: string): Promise<ApiKeySummary[
     .where(eq(apiKeys.userId, userId))
     .orderBy(desc(apiKeys.createdAt));
 
-  return rows.map(toSummary);
+  return rows;
 }
 
 export async function createApiKeyForUser(
@@ -140,15 +136,3 @@ export async function findActiveApiKeyByToken(token: string): Promise<ActiveApiK
 
   return row ?? null;
 }
-
-export type ApiKeyRowForQuota = Pick<
-  ApiKeyRow,
-  | "id"
-  | "monthlyLimit"
-  | "rateLimitPerMinute"
-  | "requestsUsed"
-  | "periodStart"
-  | "rateWindowStart"
-  | "rateWindowCount"
-  | "revokedAt"
->;

@@ -1,0 +1,82 @@
+@import "tailwindcss";
+
+@theme {
+  --color-paper: #f5f0e5;
+  --color-surface: #fffdf8;
+  --color-ink: #202922;
+  --color-muted: #677066;
+  --color-line: #ddd3c1;
+  --color-accent: #b24a27;
+  --color-accent-dark: #8f381b;
+  --color-moss: #3e5a49;
+  --color-moss-soft: #dfe8dd;
+  --color-gold: #d5a54a;
+  --font-display: "Iowan Old Style", "Palatino Linotype", Palatino, "Book Antiqua", Georgia, serif;
+  --font-sans: "Avenir Next", Avenir, "Segoe UI", system-ui, -apple-system, sans-serif;
+  --font-mono: ui-monospace, "SFMono-Regular", Menlo, Consolas, monospace;
+}
+
+@layer base {
+  html {
+    scroll-behavior: smooth;
+  }
+
+  body {
+    overflow-x: clip;
+    background-color: var(--color-paper);
+    background-image:
+      radial-gradient(circle at 8% -10%, rgb(213 165 74 / 16%), transparent 34rem),
+      radial-gradient(circle at 96% 4%, rgb(62 90 73 / 12%), transparent 30rem);
+    background-attachment: fixed;
+    color: var(--color-ink);
+    font-family: var(--font-sans);
+    -webkit-font-smoothing: antialiased;
+  }
+
+  ::selection {
+    background: rgb(213 165 74 / 35%);
+  }
+
+  :focus-visible {
+    outline: 2px solid var(--color-accent);
+    outline-offset: 3px;
+  }
+}
+
+@layer components {
+  .site-container {
+    @apply mx-auto w-full max-w-6xl px-5 sm:px-8;
+  }
+
+  .eyebrow {
+    @apply text-[0.68rem] font-bold uppercase tracking-[0.22em] text-accent;
+  }
+
+  .card {
+    @apply rounded-3xl border border-line/90 bg-surface shadow-[0_24px_70px_-44px_rgba(32,41,34,0.5)];
+  }
+
+  .field-label {
+    @apply mb-2 block text-sm font-semibold text-ink;
+  }
+
+  .text-input {
+    @apply w-full rounded-xl border border-line bg-white px-4 py-3 text-base text-ink shadow-sm outline-none transition placeholder:text-muted/55 focus:border-moss focus:ring-4 focus:ring-moss/10;
+  }
+
+  .button-primary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full bg-accent px-6 py-3 text-sm font-bold text-white shadow-[0_10px_24px_-14px_rgba(178,74,39,0.9)] transition hover:bg-accent-dark disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .button-secondary {
+    @apply inline-flex items-center justify-center gap-2 rounded-full border border-line bg-surface px-5 py-3 text-sm font-bold text-ink transition hover:border-moss/40 hover:bg-white disabled:cursor-not-allowed disabled:opacity-55;
+  }
+
+  .link-quiet {
+    @apply font-semibold text-moss underline decoration-moss/25 underline-offset-4 transition hover:text-accent hover:decoration-accent/50;
+  }
+
+  .code-block {
+    @apply overflow-x-auto rounded-2xl border border-white/10 bg-[#1b241f] p-5 font-mono text-[0.78rem] leading-relaxed text-[#e8e4d7] shadow-inner;
+  }
+}

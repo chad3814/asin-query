@@ -1,0 +1,6 @@
+export const API_KEY_MONTHLY_LIMIT = 1_000;
+export const API_KEY_RATE_LIMIT_PER_MINUTE = 30;
+export const MAX_ACTIVE_API_KEYS = 5;
+export const API_KEY_NAME_MAX_LENGTH = 60;
+export const WEB_LOOKUP_RATE_LIMIT_PER_MINUTE = 30;
+export const WEB_LOOKUP_WINDOW_MS = 60_000;

@@ -52,6 +52,14 @@ describe("AmazonBookProvider", () => {
     expect(fetchPage).toHaveBeenCalledTimes(2);
   });
 
+  it("can be configured to make a single attempt", async () => {
+    const fetchPage = vi.fn<PageFetcher>().mockResolvedValue({ status: 503, body: "Service Unavailable" });
+    const provider = new AmazonBookProvider({ fetchPage, retryDelayMs: 0, maxAttempts: 1 });
+
+    await expect(provider.fetchEdition("B0BQGGVB4K")).rejects.toBeInstanceOf(BookSourceError);
+    expect(fetchPage).toHaveBeenCalledOnce();
+  });
+
   it("throws a source error after retrying a bot challenge", async () => {
     const challenge = await readFile(
       new URL("./__fixtures__/challenge.html", import.meta.url),

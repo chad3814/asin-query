@@ -1,4 +1,3 @@
-import "server-only";
 import { connect, type IncomingHttpHeaders } from "node:http2";
 
 const MAX_REDIRECTS = 3;

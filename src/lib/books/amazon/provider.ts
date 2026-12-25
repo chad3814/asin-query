@@ -1,4 +1,3 @@
-import "server-only";
 import { BookSourceError } from "../errors";
 import type { ScrapedEdition } from "../domain";
 import type { BookProvider } from "../provider";
@@ -8,7 +7,6 @@ import {
   parseAmazonEdition,
 } from "./parse";
 import { fetchAmazonPage, type PageFetcher, type PageResponse } from "./http2";
-import { logger } from "@/lib/logger";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const RETRY_DELAY_MS = 300;
@@ -24,6 +22,7 @@ export interface AmazonBookProviderOptions {
   baseUrl?: string;
   requestTimeoutMs?: number;
   retryDelayMs?: number;
+  maxAttempts?: number;
 }
 
 class RetryableSourceError extends BookSourceError {}
@@ -59,25 +58,36 @@ export class AmazonBookProvider implements BookProvider {
   private readonly baseUrl: string;
   private readonly requestTimeoutMs: number;
   private readonly retryDelayMs: number;
+  private readonly maxAttempts: number;
 
   constructor(options: AmazonBookProviderOptions = {}) {
     this.fetchPage = options.fetchPage ?? fetchAmazonPage;
     this.baseUrl = options.baseUrl ?? AMAZON_BASE_URL;
     this.requestTimeoutMs = options.requestTimeoutMs ?? REQUEST_TIMEOUT_MS;
     this.retryDelayMs = options.retryDelayMs ?? RETRY_DELAY_MS;
+    this.maxAttempts = Math.max(1, options.maxAttempts ?? 2);
   }
 
   async fetchEdition(asin: string): Promise<ScrapedEdition | null> {
-    try {
-      return await this.fetchOnce(asin);
-    } catch (error) {
-      if (!(error instanceof RetryableSourceError)) {
-        throw error;
-      }
+    let lastError: BookSourceError | undefined;
 
-      await delay(this.retryDelayMs);
-      return this.fetchOnce(asin);
+    for (let attempt = 1; attempt <= this.maxAttempts; attempt += 1) {
+      try {
+        return await this.fetchOnce(asin);
+      } catch (error) {
+        if (!(error instanceof RetryableSourceError)) {
+          throw error;
+        }
+
+        lastError = error;
+
+        if (attempt < this.maxAttempts) {
+          await delay(this.retryDelayMs);
+        }
+      }
     }
+
+    throw lastError ?? new BookSourceError("Amazon lookup failed.");
   }
 
   private async fetchOnce(asin: string): Promise<ScrapedEdition | null> {

@@ -7,7 +7,7 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 export interface PageResponse {
   status: number;
   body: string;
-  headers: IncomingHttpHeaders;
+  headers?: IncomingHttpHeaders | undefined;
 }
 
 export type PageFetcher = (

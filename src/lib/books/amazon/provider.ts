@@ -8,6 +8,7 @@ import {
   parseAmazonEdition,
 } from "./parse";
 import { fetchAmazonPage, type PageFetcher, type PageResponse } from "./http2";
+import { logger } from "@/lib/logger";
 
 const REQUEST_TIMEOUT_MS = 15_000;
 const RETRY_DELAY_MS = 300;
@@ -91,6 +92,10 @@ export class AmazonBookProvider implements BookProvider {
 
     if (page.status === 404) {
       return null;
+    }
+
+    if (page.status === 503) {
+        logger.info('ERROR 503', `503 body:\n${page.body}`);
     }
 
     if (RETRYABLE_STATUSES.has(page.status)) {

@@ -103,6 +103,28 @@ licensed/official source (for example Amazon’s Product Advertising API) and ad
 new `BookProvider` implementation. The provider boundary is
 `src/lib/books/provider.ts`.
 
+## Logging
+
+Lookup failures are written as one-line JSON records to `console.warn` or
+`console.error`, so they appear in the Vercel project’s **Logs** view. Each record
+includes `level`, `timestamp`, `event`, `message`, `environment`, `region`, a
+`context` object (including the ASIN), and a bounded `error` object with the
+message, stack, code, and nested causes.
+
+| Event | Level | When |
+| --- | --- | --- |
+| `book.lookup.fetch_failed` | error | The source failed and no cached edition exists. This is the event to check for a “Lookup unavailable” page. |
+| `book.lookup.refresh_failed` | warn | The source failed but a stale cached edition was served. |
+| `book.lookup.not_found` | warn | The source returned no product page and nothing was cached. |
+| `book.lookup.refresh_not_found` | warn | The source returned no product page but a stale cached edition was served. |
+| `book.lookup.persist_failed` | error | An edition was fetched but could not be saved to Postgres. |
+| `lookup.page_failed` | error | The web lookup page hit an unexpected non-source error, such as a database error. |
+| `api.book_lookup.failed` | error | The API route hit an unexpected error outside the handled source/not-found cases. |
+
+Request headers, cookies, session tokens, passwords, and plaintext API keys are
+not logged. In Vercel, filter the function logs by the event name or the ASIN in
+`context.asin`.
+
 ## Verification
 
 ```bash

@@ -21,6 +21,7 @@ import {
   consumeRateLimit,
   webLookupRateLimitKey,
 } from "@/lib/rate-limit";
+import { logger } from "@/lib/logger";
 
 interface LookupPageProps {
   params: Promise<{ asin: string }>;
@@ -106,6 +107,10 @@ async function loadLookup(asin: string): Promise<LookupOutcome> {
     if (error instanceof BookSourceError) {
       return { kind: "source_error" };
     }
+    logger.error("lookup.page_failed", "Edition lookup page failed unexpectedly", {
+      context: { asin },
+      error,
+    });
     throw error;
   }
 }

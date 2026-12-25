@@ -230,4 +230,27 @@ describe("GET /api/v1/books/[asin]", () => {
     expect(response.status).toBe(502);
     expect(body).toMatchObject({ error: { code: "source_unavailable" } });
   });
+
+  it("logs unexpected failures and returns a JSON 500", async () => {
+    const errorSpy = vi.spyOn(console, "error").mockImplementation(() => undefined);
+    lookup.mockRejectedValue(new Error("database offline"));
+    const response = await callRoute(makeRequest("B0BQGGVB4K", "aq_live_valid"), "B0BQGGVB4K");
+    const body = await response.json();
+
+    expect(response.status).toBe(500);
+    expect(body).toMatchObject({ error: { code: "internal_error" } });
+    expect(errorSpy).toHaveBeenCalledOnce();
+
+    const line = errorSpy.mock.calls[0]?.[0];
+    expect(typeof line).toBe("string");
+    if (typeof line !== "string") {
+      throw new Error("Expected a JSON log line.");
+    }
+    expect(JSON.parse(line)).toMatchObject({
+      level: "error",
+      event: "api.book_lookup.failed",
+      context: { asin: "B0BQGGVB4K" },
+      error: { name: "Error", message: "database offline" },
+    });
+  });
 });

@@ -11,6 +11,7 @@ import {
   InvalidAsinError,
 } from "@/lib/books/errors";
 import { getBookService } from "@/lib/books/service";
+import { logger } from "@/lib/logger";
 
 export const runtime = "nodejs";
 export const dynamic = "force-dynamic";
@@ -169,7 +170,10 @@ export async function GET(
       headers,
     );
   } catch (error) {
-    console.error("API book lookup failed", error);
+    logger.error("api.book_lookup.failed", "Book lookup API request failed unexpectedly", {
+      context: { asin: parsedAsin.asin },
+      error,
+    });
     return errorResponse(
       500,
       "internal_error",

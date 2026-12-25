@@ -134,7 +134,7 @@ Then set on Vercel:
 
 The app rotates the starting worker and fails over on network errors, invalid
 responses, and source failures. The full setup, tunnel/security notes, endpoint
-contract, and worker environment variables are in
+contract, worker environment variables, and Docker build/run instructions are in
 [worker/README.md](worker/README.md).
 
 ## Logging

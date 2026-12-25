@@ -11,6 +11,7 @@
     "test": "vitest run",
     "test:watch": "vitest",
     "worker": "tsx worker/main.ts",
+    "worker:build": "esbuild worker/main.ts --bundle --platform=node --target=node20 --format=cjs --outfile=worker/dist/worker.cjs --log-level=warning",
     "db:generate": "drizzle-kit generate",
     "db:migrate": "drizzle-kit migrate",
     "db:studio": "drizzle-kit studio"
@@ -35,6 +36,7 @@
     "drizzle-kit": "^0.31.11",
     "eslint": "^10",
     "eslint-config-next": "16.5.3",
+    "esbuild": "^0.28.2",
     "tailwindcss": "4.3.3",
     "tsx": "^4.23.16",
     "typescript": "^5",

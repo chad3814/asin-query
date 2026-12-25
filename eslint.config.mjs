@@ -10,6 +10,7 @@ const eslintConfig = defineConfig([
     "out/**",
     "build/**",
     "coverage/**",
+    "worker/dist/**",
     "next-env.d.ts",
     "drizzle/**",
   ]),

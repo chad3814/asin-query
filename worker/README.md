@@ -59,6 +59,45 @@ Useful process details:
 - The worker handles `SIGTERM` and `SIGINT` gracefully.
 - It writes JSON logs to stdout/stderr. Capture them with your process manager.
 
+## Run with Docker
+
+The repository includes a multi-stage `worker/Dockerfile`. The build stage bundles
+the worker and its runtime dependencies into one file; the final image does not
+contain the source tree, `node_modules`, or a package manager, and it runs as the
+non-root `node` user.
+
+Build from the repository root:
+
+```bash
+docker build -f worker/Dockerfile -t asin-query-worker:latest .
+```
+
+Run it:
+
+```bash
+docker run -d \
+  --name asin-query-worker \
+  --restart unless-stopped \
+  -p 127.0.0.1:8787:8787 \
+  -e ACQUISITION_WORKER_TOKEN='<the shared token>' \
+  -e ACQUISITION_WORKER_ID='home-a-docker' \
+  asin-query-worker:latest
+```
+
+- The container listens on `0.0.0.0:8787` inside the container. Publishing to
+  `127.0.0.1:8787` on the host keeps it reachable only by a local tunnel or
+  reverse proxy; publish `0.0.0.0:8787` only when that is intentional.
+- `ACQUISITION_WORKER_PORT` and `ACQUISITION_WORKER_HOST` can be overridden at
+  runtime. If you change the port, publish it accordingly.
+- Put the token in a secret manager or an env file passed with `--env-file`; never
+  bake it into the image.
+- The image has a `HEALTHCHECK` against `/health`.
+- View logs with `docker logs -f asin-query-worker` and stop it with
+  `docker stop asin-query-worker`.
+
+The worker can also be bundled locally with `pnpm worker:build` and run with
+`node worker/dist/worker.cjs`.
+
 ## 3. Expose it securely
 
 Put the worker behind a tunnel or reverse proxy that provides HTTPS, for example

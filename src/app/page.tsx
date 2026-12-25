@@ -1,8 +1,14 @@
 import Link from "next/link";
+import { HomepageExampleCard } from "@/components/homepage-example-card";
 import { LookupForm } from "@/components/lookup-form";
+import {
+  HOMEPAGE_EXAMPLE_ASIN,
+  buildHomepageApiSample,
+  getHomepageExampleEdition,
+} from "@/lib/books/homepage-example";
 
 const examples = [
-  { asin: "B0BVKT64RG", label: "Audible" },
+  { asin: HOMEPAGE_EXAMPLE_ASIN, label: "Audible" },
   { asin: "B0BQGGVB4K", label: "Kindle" },
   { asin: "1250407958", label: "Hardcover" },
   { asin: "1250886104", label: "Paperback" },
@@ -52,27 +58,10 @@ const formats = [
   },
 ];
 
-const sampleResponse = `{
-  "data": {
-    "asin": "B0BVKT64RG",
-    "title": "Bookshops & Bonedust",
-    "format": "audible",
-    "durationSeconds": 30240,
-    "authors": [
-      { "id": "3f2a…", "name": "Travis Baldree" }
-    ],
-    "narrators": [
-      { "id": "3f2a…", "name": "Travis Baldree" }
-    ],
-    "series": {
-      "name": "Legends & Lattes",
-      "position": null
-    }
-  },
-  "meta": { "cacheStatus": "live" }
-}`;
+export default async function HomePage() {
+  const homepageExample = await getHomepageExampleEdition();
+  const sampleResponse = buildHomepageApiSample(homepageExample);
 
-export default function HomePage() {
   return (
     <div>
       <section className="site-container pb-20 pt-14 sm:pb-28 sm:pt-20">
@@ -145,103 +134,10 @@ export default function HomePage() {
 
           <div className="relative">
             <div
-              className="absolute -inset-6 -z-10 rounded-[2.5rem] bg-gradient-to-br from-gold/20 via-transparent to-moss/15 blur-2xl"
+              className="absolute inset-x-0 -inset-y-6 -z-10 rounded-[2.5rem] bg-gradient-to-br from-gold/20 via-transparent to-moss/15 blur-2xl"
               aria-hidden="true"
             />
-            <div className="card overflow-hidden">
-              <div className="flex items-center justify-between border-b border-line/80 bg-paper/60 px-5 py-3">
-                <div className="flex items-center gap-2">
-                  <span className="h-2.5 w-2.5 rounded-full bg-accent/70" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-gold/80" />
-                  <span className="h-2.5 w-2.5 rounded-full bg-moss/70" />
-                </div>
-                <span className="rounded-full bg-moss-soft px-2.5 py-1 font-mono text-[0.65rem] font-bold uppercase tracking-[0.1em] text-moss">
-                  Edition record
-                </span>
-              </div>
-
-              <div className="p-6 sm:p-7">
-                <div className="flex gap-5">
-                  <div className="flex h-40 w-28 shrink-0 flex-col justify-between rounded-lg bg-gradient-to-br from-[#3e5a49] via-[#31493b] to-[#1f3027] p-3 text-paper shadow-[0_18px_30px_-16px_rgba(31,42,36,0.8)] sm:h-48 sm:w-32">
-                    <span className="text-[0.55rem] font-bold uppercase tracking-[0.18em] text-gold">
-                      An audiobook
-                    </span>
-                    <span className="font-display text-xl font-semibold leading-tight sm:text-2xl">
-                      Bookshops &amp; Bonedust
-                    </span>
-                    <span className="text-[0.6rem] uppercase tracking-[0.12em] text-paper/65">
-                      Travis Baldree
-                    </span>
-                  </div>
-                  <div className="min-w-0 flex-1">
-                    <p className="text-[0.65rem] font-bold uppercase tracking-[0.16em] text-accent">
-                      Audible Audiobook
-                    </p>
-                    <h2 className="mt-2 font-display text-2xl font-semibold leading-tight text-ink sm:text-3xl">
-                      Bookshops &amp; Bonedust
-                    </h2>
-                    <p className="mt-1.5 text-sm text-muted">Legends &amp; Lattes</p>
-
-                    <dl className="mt-5 grid grid-cols-2 gap-x-4 gap-y-3 text-sm">
-                      <div>
-                        <dt className="text-[0.65rem] font-bold uppercase tracking-[0.12em] text-muted">
-                          Length
-                        </dt>
-                        <dd className="mt-0.5 font-semibold">8h 24m</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[0.65rem] font-bold uppercase tracking-[0.12em] text-muted">
-                          Published
-                        </dt>
-                        <dd className="mt-0.5 font-semibold">Nov 7, 2023</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[0.65rem] font-bold uppercase tracking-[0.12em] text-muted">
-                          Author
-                        </dt>
-                        <dd className="mt-0.5 font-semibold">Travis Baldree</dd>
-                      </div>
-                      <div>
-                        <dt className="text-[0.65rem] font-bold uppercase tracking-[0.12em] text-muted">
-                          Narrator
-                        </dt>
-                        <dd className="mt-0.5 font-semibold">Travis Baldree</dd>
-                      </div>
-                    </dl>
-                  </div>
-                </div>
-
-                <div className="mt-6 rounded-2xl border border-line/80 bg-paper/55 p-4">
-                  <div className="flex items-start justify-between gap-3">
-                    <div>
-                      <p className="text-[0.65rem] font-bold uppercase tracking-[0.14em] text-muted">
-                        One person, two roles
-                      </p>
-                      <p className="mt-1.5 font-mono text-xs text-ink">
-                        authors[0].id === narrators[0].id
-                      </p>
-                    </div>
-                    <span className="rounded-full bg-moss px-2.5 py-1 text-[0.6rem] font-bold uppercase tracking-[0.1em] text-paper">
-                      Same UUID
-                    </span>
-                  </div>
-                  <div className="mt-3 grid gap-2 sm:grid-cols-2">
-                    <div className="rounded-xl bg-surface px-3 py-2.5">
-                      <p className="text-[0.6rem] font-bold uppercase tracking-[0.12em] text-muted">
-                        Author
-                      </p>
-                      <p className="mt-1 font-mono text-[0.68rem] text-moss">3f2a…c91d</p>
-                    </div>
-                    <div className="rounded-xl bg-surface px-3 py-2.5">
-                      <p className="text-[0.6rem] font-bold uppercase tracking-[0.12em] text-muted">
-                        Narrator
-                      </p>
-                      <p className="mt-1 font-mono text-[0.68rem] text-moss">3f2a…c91d</p>
-                    </div>
-                  </div>
-                </div>
-              </div>
-            </div>
+            <HomepageExampleCard edition={homepageExample} />
           </div>
         </div>
       </section>

@@ -7,17 +7,30 @@ const dateFormatter = new Intl.DateTimeFormat("en-US", {
   timeZone: "UTC",
 });
 
-export function formatCalendarDate(value: string | Date | null): string | null {
+const shortDateFormatter = new Intl.DateTimeFormat("en-US", {
+  month: "short",
+  day: "numeric",
+  year: "numeric",
+  timeZone: "UTC",
+});
+
+function toCalendarDate(value: string | Date | null): Date | null {
   if (!value) {
     return null;
   }
 
   const date = typeof value === "string" ? new Date(`${value}T00:00:00.000Z`) : value;
-  if (Number.isNaN(date.getTime())) {
-    return null;
-  }
+  return Number.isNaN(date.getTime()) ? null : date;
+}
 
-  return dateFormatter.format(date);
+export function formatCalendarDate(value: string | Date | null): string | null {
+  const date = toCalendarDate(value);
+  return date ? dateFormatter.format(date) : null;
+}
+
+export function formatShortCalendarDate(value: string | Date | null): string | null {
+  const date = toCalendarDate(value);
+  return date ? shortDateFormatter.format(date) : null;
 }
 
 export function formatDateTime(value: Date): string {

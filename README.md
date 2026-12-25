@@ -153,6 +153,7 @@ message, stack, code, and nested causes.
 | `book.lookup.refresh_not_found` | warn | The source returned no product page but a stale cached edition was served. |
 | `book.lookup.persist_failed` | error | An edition was fetched but could not be saved to Postgres. |
 | `book.worker.failed` | warn | One acquisition worker failed; the app is trying the next worker. The worker URL and ASIN are in `context`. |
+| `homepage.example.load_failed` | warn | The homepage could not read the example edition from Postgres and rendered its static sample preview instead. |
 | `lookup.page_failed` | error | The web lookup page hit an unexpected non-source error, such as a database error. |
 | `api.book_lookup.failed` | error | The API route hit an unexpected error outside the handled source/not-found cases. |
 

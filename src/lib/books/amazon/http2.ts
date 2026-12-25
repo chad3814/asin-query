@@ -7,6 +7,7 @@ const REDIRECT_STATUSES = new Set([301, 302, 303, 307, 308]);
 export interface PageResponse {
   status: number;
   body: string;
+  headers: IncomingHttpHeaders;
 }
 
 export type PageFetcher = (
@@ -101,7 +102,7 @@ async function requestWithRedirects(
     );
   }
 
-  return { status: response.status, body: response.body };
+  return { status: response.status, body: response.body, headers: response.headers };
 }
 
 /**

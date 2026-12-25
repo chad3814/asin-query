@@ -94,15 +94,6 @@ export class AmazonBookProvider implements BookProvider {
       return null;
     }
 
-    if (page.status === 503) {
-        const headers: string[] = [];
-        if (page.headers)
-            for (const [k, v] of Object.entries(page.headers)) {
-                headers.push(`${String(k)} => ${String(v)}`);
-            }
-        logger.info('ERROR 503', `503 body:\n${page.body}\nheaders:\n${headers.join('\n')}`);
-    }
-
     if (RETRYABLE_STATUSES.has(page.status)) {
       throw new RetryableSourceError(`Amazon responded with HTTP ${page.status}.`);
     }

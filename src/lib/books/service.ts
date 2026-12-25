@@ -1,4 +1,8 @@
 import "server-only";
+import {
+  AcquisitionWorkerProvider,
+  readAcquisitionWorkerConfig,
+} from "./acquisition/worker-provider";
 import { AmazonBookProvider } from "./amazon/provider";
 import { parseAsin } from "./asin";
 import type { BookLookupResult, ScrapedEdition } from "./domain";
@@ -150,10 +154,27 @@ export interface BookLookupService {
   lookup(asin: string): Promise<BookLookupResult>;
 }
 
+function createBookProvider(): BookProvider {
+  const workerConfig = readAcquisitionWorkerConfig();
+
+  if (!workerConfig) {
+    return new AmazonBookProvider();
+  }
+
+  logger.info("acquisition.workers.enabled", "Using the acquisition worker pool for Amazon lookups", {
+    context: {
+      workerCount: workerConfig.urls.length,
+      timeoutMs: workerConfig.timeoutMs,
+    },
+  });
+
+  return new AcquisitionWorkerProvider(workerConfig);
+}
+
 export function getBookService(): BookLookupService {
   service ??= new BookService({
     repository: bookRepository,
-    provider: new AmazonBookProvider(),
+    provider: createBookProvider(),
   });
 
   return service;

@@ -6,9 +6,13 @@ author/narrator/series/work IDs, and a JSON API backed by a Neon Postgres cache.
 - **Web app:** sign up, look up an ASIN, browse the edition, and manage API keys.
 - **API:** `GET /api/v1/books/{asin}` with bearer-token API keys, quota headers,
   and per-key monthly and per-minute limits.
-- **Data source:** Amazon US product pages. Audible editions are read from their
-  Amazon “Audible Audio Edition” product page, which supplies narrator credits
-  and listening length.
+- **Data source:** Amazon US product pages, fetched directly in local development
+  or through acquisition workers in production. Audible editions are read from
+  their Amazon “Audible Audio Edition” product page, which supplies narrator
+  credits and listening length.
+- **Acquisition workers:** small token-protected services you run on hosts with
+  non-Vercel IPs. They fetch and parse an ASIN, while Vercel handles the cache and
+  database. See [worker/README.md](worker/README.md).
 
 ## Quick start
 
@@ -87,7 +91,9 @@ accepted from cookies; always send them in the `Authorization` header.
 ## Metadata source and caching
 
 The provider reads an Amazon product page for the requested ASIN, normalizes the
-data, and saves the edition, work, series, people, and contributor links.
+data, and saves the edition, work, series, people, and contributor links. If
+`ACQUISITION_WORKER_URLS` is set, the page is fetched and parsed by an acquisition
+worker; otherwise the app fetches Amazon directly.
 
 - Fresh cached editions are served for **30 days**.
 - A stale edition is refreshed on the next lookup.
@@ -102,6 +108,34 @@ for low-volume lookups; for a production catalog at scale, put the data behind a
 licensed/official source (for example Amazon’s Product Advertising API) and add a
 new `BookProvider` implementation. The provider boundary is
 `src/lib/books/provider.ts`.
+
+## Acquisition workers
+
+Vercel’s egress IPs are quickly challenged by Amazon, so production deployments
+should route acquisition through workers running on hosts with different network
+reputation. A worker is a small Node service in `worker/` that accepts a
+token-protected `POST /v1/acquire` request, fetches and parses the Amazon page,
+and returns normalized edition JSON. It has no database access; Vercel still
+persists the result in Neon.
+
+Start a worker on each machine:
+
+```bash
+ACQUISITION_WORKER_TOKEN='<shared-secret>' \
+ACQUISITION_WORKER_ID='home-a' \
+pnpm worker
+```
+
+Then set on Vercel:
+
+- `ACQUISITION_WORKER_URLS` — comma-separated public HTTPS URLs for the workers
+- `ACQUISITION_WORKER_TOKEN` — the same shared secret
+- `ACQUISITION_WORKER_TIMEOUT_MS` — optional per-worker timeout, default 12000
+
+The app rotates the starting worker and fails over on network errors, invalid
+responses, and source failures. The full setup, tunnel/security notes, endpoint
+contract, and worker environment variables are in
+[worker/README.md](worker/README.md).
 
 ## Logging
 
@@ -118,12 +152,14 @@ message, stack, code, and nested causes.
 | `book.lookup.not_found` | warn | The source returned no product page and nothing was cached. |
 | `book.lookup.refresh_not_found` | warn | The source returned no product page but a stale cached edition was served. |
 | `book.lookup.persist_failed` | error | An edition was fetched but could not be saved to Postgres. |
+| `book.worker.failed` | warn | One acquisition worker failed; the app is trying the next worker. The worker URL and ASIN are in `context`. |
 | `lookup.page_failed` | error | The web lookup page hit an unexpected non-source error, such as a database error. |
 | `api.book_lookup.failed` | error | The API route hit an unexpected error outside the handled source/not-found cases. |
 
 Request headers, cookies, session tokens, passwords, and plaintext API keys are
 not logged. In Vercel, filter the function logs by the event name or the ASIN in
-`context.asin`.
+`context.asin`. Worker logs use the same JSON shape; see
+[worker/README.md](worker/README.md#logs).
 
 ## Verification
 
@@ -135,22 +171,26 @@ pnpm build
 ```
 
 Tests cover ASIN validation, Amazon parsing fixtures, the HTTP provider’s retry
-and challenge handling, caching behavior, password hashing, auth schemas, API key
+and challenge handling, worker server authentication and validation, worker pool
+rotation/failover, caching behavior, password hashing, auth schemas, API key
 generation, quota helpers, and API route behavior with mocked upstream services.
 
 ## Deploying to Vercel
 
 1. Create a Neon project and copy its **pooled** connection string.
 2. Add `DATABASE_URL` to the Vercel project’s environment variables.
-3. Run the migration against the production database:
+3. Deploy at least one acquisition worker and add `ACQUISITION_WORKER_URLS` and
+   `ACQUISITION_WORKER_TOKEN` to the Vercel project. See
+   [worker/README.md](worker/README.md).
+4. Run the migration against the production database:
 
    ```bash
    DATABASE_URL="postgresql://..." pnpm db:migrate
    ```
 
-4. Deploy. The default Vercel settings work: install with `pnpm install`, build
+5. Deploy the app. The default Vercel settings work: install with `pnpm install`, build
    with `pnpm build` (Next.js is detected automatically).
-5. Make sure functions use the Node.js runtime. The root layout and API route
+6. Make sure functions use the Node.js runtime. The root layout and API route
    declare `runtime = "nodejs"`; scraping needs Node APIs (HTTP/2 and `pg`).
 
 Migration files live in `drizzle/` and are committed. They are not applied
@@ -164,6 +204,9 @@ release process.
 - Only the Amazon US marketplace is read.
 - Audible and Goodreads are not separate providers; Audible edition data comes
   from Amazon’s product page for that ASIN.
+- Without `ACQUISITION_WORKER_URLS`, the app fetches Amazon directly from Vercel.
+  That is intended for local development; deployment IPs are commonly challenged
+  by Amazon.
 - A lookup always issues the request to Amazon if the cached copy is older than 30
   days. There is no background refresh job.
 

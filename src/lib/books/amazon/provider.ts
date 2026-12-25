@@ -95,7 +95,12 @@ export class AmazonBookProvider implements BookProvider {
     }
 
     if (page.status === 503) {
-        logger.info('ERROR 503', `503 body:\n${page.body}\nheaders:\n${page.headers}`);
+        const headers: string[] = [];
+        if (page.headers)
+            for (const [k, v] of Object.entries(page.headers)) {
+                headers.push(`${String(k)} => ${String(v)}`);
+            }
+        logger.info('ERROR 503', `503 body:\n${page.body}\nheaders:\n${headers.join('\n')}`);
     }
 
     if (RETRYABLE_STATUSES.has(page.status)) {
